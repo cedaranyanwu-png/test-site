@@ -1,0 +1,29 @@
+fn main() {
+    DocHtml {
+        Html """
+            <!doctype html>
+            <html lang="en">
+            <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <meta name="description" content="A modern website built with PANDA, React, HTML and CSS.">
+                <meta name="theme-color" content="#0b1220">
+                <title>PANDA Studio — Built with PANDA</title>
+            </head>
+            <body>
+                <div id="root"></div>
+            </body>
+            </html>
+        """
+        Css """
+        """
+        Js """
+        """
+        HtmlFile "public/index.html"
+        CssFile "public/css/style.css"
+        CdnJs "https://unpkg.com/react@18/umd/react.production.min.js"
+        CdnJs "https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"
+        JsFile "public/js/app.js"
+        Port 8080
+    }
+}
