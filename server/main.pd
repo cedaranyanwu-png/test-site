@@ -1,0 +1,9 @@
+// PANDA backend data-layer bootstrap.
+// Run from the repository root with: panda run server/main.pd
+// This initializes the SQLite data store; it is not an HTTP API server yet.
+fn main() {
+    var db = dbOpen("server/test-site.db");
+    dbCreate(db, "CREATE TABLE IF NOT EXISTS contact_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
+    println("PANDA backend database initialized.");
+    dbClose(db);
+}
