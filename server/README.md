@@ -1,21 +1,31 @@
-# PANDA server layer
+# PANDA authentication server
 
-This folder contains the backend foundation for test-site.
+This directory contains the PANDA backend for the test-site registration and login flow.
 
-## Current implementation
+## Run
 
-- `main.pd` initializes a SQLite database using PANDA's registered database functions.
-- The `contact_messages` table is created idempotently.
-- Database access uses PANDA's SQLite driver.
-
-Run from the repository root:
+From the repository root:
 
 ```bash
 panda run server/main.pd
 ```
 
-## HTTP API status
+The server listens on `127.0.0.1:8081` and serves the frontend from `public/`. The API and frontend share one origin.
 
-The current PANDA runtime supports database access and outbound HTTP client functions, but it does not yet implement an incoming HTTP server, route handlers, request/response objects, middleware or sessions.
+## Routes
 
-Consequently, this repository does not pretend that API endpoints are live. The next PANDA runtime milestone is an HTTP server API that can register routes, parse JSON request bodies, return JSON responses and safely serve static files. Once that runtime capability exists, route and controller modules can be added here.
+- `GET /api/health`
+- `POST /api/register`
+- `POST /api/login`
+- `GET /api/profile`
+- `POST /api/logout`
+
+## Storage
+
+The server creates `server/data/users.json` and `server/data/sessions.json` on first startup.
+
+Passwords are hashed with PANDA's `passwordHash` built-in (PBKDF2-HMAC-SHA256, per-user random salt). Sessions use cryptographically secure random tokens and expire after 24 hours. Session cookies are HttpOnly and SameSite=Lax.
+
+The PANDA binary must be built with OpenSSL support for password hashing and secure token generation. The session cookie's Secure flag is disabled for local HTTP development; enable it in `server/main.pd` when deploying behind HTTPS.
+
+This JSON-file implementation is a demonstration backend, not a substitute for a transactional database under concurrent multi-process production traffic. Add rate limiting, CSRF protections and HTTPS before production use.
