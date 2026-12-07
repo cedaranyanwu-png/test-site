@@ -93,7 +93,7 @@ fn login(request, response) {
 
     var sessions = json.parse(fileRead("server/data/sessions.json"));
     var token = randomToken(32);
-    sessions[token] = email;
+    sessions[token] = {email: email, expiresAt: unixTime() + 86400};
     fileWrite("server/data/sessions.json", json.stringify(sessions));
 
     response.cookie("panda_session", token, "/", 86400, false);
