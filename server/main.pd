@@ -29,6 +29,10 @@ fn health(request, response) {
 
 fn register(request, response) {
     var input = request.json();
+    if (isObject(input) == false) {
+        response.json({ok: false, message: "A JSON object is required."}, 400);
+        return;
+    }
     if (json.has(input, "name") == false or json.has(input, "email") == false or json.has(input, "password") == false) {
         response.json({ok: false, message: "Name, email and password are required."}, 400);
         return;
@@ -37,6 +41,10 @@ fn register(request, response) {
     var name = input.name;
     var email = input.email;
     var password = input.password;
+    if (isString(name) == false or isString(email) == false or isString(password) == false) {
+        response.json({ok: false, message: "Name, email and password must be text values."}, 400);
+        return;
+    }
 
     if (name == "" or email == "" or password == "") {
         response.json({ok: false, message: "All fields are required."}, 400);
@@ -71,6 +79,10 @@ fn register(request, response) {
 
 fn login(request, response) {
     var input = request.json();
+    if (isObject(input) == false) {
+        response.json({ok: false, message: "A JSON object is required."}, 400);
+        return;
+    }
     if (json.has(input, "email") == false or json.has(input, "password") == false) {
         response.json({ok: false, message: "Email and password are required."}, 400);
         return;
@@ -78,6 +90,10 @@ fn login(request, response) {
 
     var email = input.email;
     var password = input.password;
+    if (isString(email) == false or isString(password) == false) {
+        response.json({ok: false, message: "Email and password must be text values."}, 400);
+        return;
+    }
     var users = json.parse(fileRead("server/data/users.json"));
 
     if (json.has(users, email) == false) {
