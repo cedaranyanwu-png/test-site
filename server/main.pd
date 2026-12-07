@@ -42,7 +42,7 @@ fn register(request, response) {
         response.json({ok: false, message: "All fields are required."}, 400);
         return;
     }
-    if (password.length < 8) {
+    if (stringLength(password) < 8) {
         response.json({ok: false, message: "Password must contain at least 8 characters."}, 400);
         return;
     }
