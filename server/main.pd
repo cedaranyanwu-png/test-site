@@ -62,7 +62,7 @@ fn register(request, response) {
 
     var sessions = json.parse(fileRead("server/data/sessions.json"));
     var token = randomToken(32);
-    sessions[token] = email;
+    sessions[token] = {email: email, expiresAt: unixTime() + 86400};
     fileWrite("server/data/sessions.json", json.stringify(sessions));
 
     response.cookie("panda_session", token, "/", 86400, false);
@@ -113,7 +113,15 @@ fn profile(request, response) {
         return;
     }
 
-    var email = sessions[token];
+    var session = sessions[token];
+    if (session.expiresAt < unixTime()) {
+        json.remove(sessions, token);
+        fileWrite("server/data/sessions.json", json.stringify(sessions));
+        response.json({ok: false, message: "Session expired. Please log in again."}, 401);
+        return;
+    }
+
+    var email = session.email;
     var users = json.parse(fileRead("server/data/users.json"));
     if (json.has(users, email) == false) {
         response.json({ok: false, message: "Account not found."}, 401);
