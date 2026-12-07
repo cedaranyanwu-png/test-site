@@ -1,6 +1,6 @@
 // PANDA JSON-file authentication API for test-site.
 // Run from the repository root: panda run server/main.pd
-// The same PANDA HTTP server serves the public frontend and the API.
+// This server serves the public frontend and API together on port 8080.
 fn main() {
     directoryCreate("server/data");
     if (fileExists("server/data/users.json") == false) {
@@ -20,7 +20,7 @@ fn main() {
     httpRoute("GET", "/api/profile", "profile");
     httpRoute("POST", "/api/logout", "logout");
 
-    httpListen("127.0.0.1", 8081);
+    httpListen("127.0.0.1", 8080);
 }
 
 fn health(request, response) {
