@@ -1,9 +1,136 @@
-// PANDA backend data-layer bootstrap.
-// Run from the repository root with: panda run server/main.pd
-// This initializes the SQLite data store; it is not an HTTP API server yet.
+// PANDA JSON-file authentication API for test-site.
+// Run from the repository root: panda run server/main.pd
+// The same PANDA HTTP server serves the public frontend and the API.
 fn main() {
-    var db = dbOpen("server/test-site.db");
-    dbCreate(db, "CREATE TABLE IF NOT EXISTS contact_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
-    println("PANDA backend database initialized.");
-    dbClose(db);
+    directoryCreate("server/data");
+    if (fileExists("server/data/users.json") == false) {
+        fileCreate("server/data/users.json", "{}");
+    }
+    if (fileExists("server/data/sessions.json") == false) {
+        fileCreate("server/data/sessions.json", "{}");
+    }
+
+    httpBodyLimit(16384);
+    httpTimeout(10);
+    httpStatic("/", "public");
+
+    httpRoute("GET", "/api/health", "health");
+    httpRoute("POST", "/api/register", "register");
+    httpRoute("POST", "/api/login", "login");
+    httpRoute("GET", "/api/profile", "profile");
+    httpRoute("POST", "/api/logout", "logout");
+
+    httpListen("127.0.0.1", 8081);
+}
+
+fn health(request, response) {
+    response.json({ok: true, service: "PANDA authentication API"});
+}
+
+fn register(request, response) {
+    var input = request.json();
+    if (json.has(input, "name") == false or json.has(input, "email") == false or json.has(input, "password") == false) {
+        response.json({ok: false, message: "Name, email and password are required."}, 400);
+        return;
+    }
+
+    var name = input.name;
+    var email = input.email;
+    var password = input.password;
+
+    if (name == "" or email == "" or password == "") {
+        response.json({ok: false, message: "All fields are required."}, 400);
+        return;
+    }
+    if (password.length < 8) {
+        response.json({ok: false, message: "Password must contain at least 8 characters."}, 400);
+        return;
+    }
+
+    var users = json.parse(fileRead("server/data/users.json"));
+    if (json.has(users, email)) {
+        response.json({ok: false, message: "An account with this email already exists."}, 409);
+        return;
+    }
+
+    users[email] = {
+        name: name,
+        email: email,
+        passwordHash: passwordHash(password)
+    };
+    fileWrite("server/data/users.json", json.stringify(users));
+
+    var sessions = json.parse(fileRead("server/data/sessions.json"));
+    var token = randomToken(32);
+    sessions[token] = email;
+    fileWrite("server/data/sessions.json", json.stringify(sessions));
+
+    response.cookie("panda_session", token, "/", 86400, false);
+    response.json({ok: true, message: "Account created successfully.", user: {name: name, email: email}}, 201);
+}
+
+fn login(request, response) {
+    var input = request.json();
+    if (json.has(input, "email") == false or json.has(input, "password") == false) {
+        response.json({ok: false, message: "Email and password are required."}, 400);
+        return;
+    }
+
+    var email = input.email;
+    var password = input.password;
+    var users = json.parse(fileRead("server/data/users.json"));
+
+    if (json.has(users, email) == false) {
+        response.json({ok: false, message: "Invalid email or password."}, 401);
+        return;
+    }
+
+    var user = users[email];
+    if (passwordVerify(password, user.passwordHash) == false) {
+        response.json({ok: false, message: "Invalid email or password."}, 401);
+        return;
+    }
+
+    var sessions = json.parse(fileRead("server/data/sessions.json"));
+    var token = randomToken(32);
+    sessions[token] = email;
+    fileWrite("server/data/sessions.json", json.stringify(sessions));
+
+    response.cookie("panda_session", token, "/", 86400, false);
+    response.json({ok: true, message: "Login successful.", user: {name: user.name, email: user.email}});
+}
+
+fn profile(request, response) {
+    var token = request.cookie("panda_session");
+    if (token == null or token == "") {
+        response.json({ok: false, message: "Please log in."}, 401);
+        return;
+    }
+
+    var sessions = json.parse(fileRead("server/data/sessions.json"));
+    if (json.has(sessions, token) == false) {
+        response.json({ok: false, message: "Session is invalid. Please log in again."}, 401);
+        return;
+    }
+
+    var email = sessions[token];
+    var users = json.parse(fileRead("server/data/users.json"));
+    if (json.has(users, email) == false) {
+        response.json({ok: false, message: "Account not found."}, 401);
+        return;
+    }
+
+    var user = users[email];
+    response.json({ok: true, user: {name: user.name, email: user.email}});
+}
+
+fn logout(request, response) {
+    var token = request.cookie("panda_session");
+    if (token != null and token != "") {
+        var sessions = json.parse(fileRead("server/data/sessions.json"));
+        json.remove(sessions, token);
+        fileWrite("server/data/sessions.json", json.stringify(sessions));
+    }
+    response.cookie("panda_session", "", "/", 0, false);
+    response.json({ok: true, message: "Logged out."});
 }
