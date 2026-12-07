@@ -10,7 +10,9 @@ From the repository root:
 panda run server/main.pd
 ```
 
-The server listens on `127.0.0.1:8081` and serves the frontend from `public/`. The API and frontend share one origin.
+The integrated server listens on `127.0.0.1:8080` and serves the frontend from `public/`. The API and frontend share one origin.
+
+**Do not start the root `main.pd` for this demo.** It is the older DocHtml-only example and does not register the authentication routes.
 
 ## Routes
 
