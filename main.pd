@@ -18,6 +18,12 @@ fn main() {
     httpRoute("POST", "/api/logout", "logout");
 
     DocHtml {
+        Html """
+        """
+        Css """
+        """
+        Js """
+        """
         HtmlFile "public/index.html"
         CssFile "public/css/style.css"
         CdnJs "https://unpkg.com/react@18/umd/react.production.min.js"
